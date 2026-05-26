@@ -1,0 +1,61 @@
+{
+  "systemEnv": {
+    "openapi": {
+      "provider": "DeepSeek",
+      "baseUrl": "https://api.deepseek.com/v1",
+      "apiKey": "sk-e000475ae3c349d28f66b7f8aca2673f"
+    },
+    "vectorStore": {
+      "provider": "pgvector",
+      "pgUrl": "postgresql://fastgpt:fastgpt@postgres:5432/fastgpt"
+    },
+    "fileStore": {
+      "provider": "minio",
+      "endpoint": "http://minio:9000",
+      "accessKey": "${MINIO_ACCESS_KEY:-fastgpt}",
+      "secretKey": "${MINIO_SECRET_KEY:-fastgpt123}",
+      "bucket": "fastgpt"
+    },
+    "mongo": {
+      "uri": "mongodb://mongo:27017/fastgpt"
+    }
+  },
+  "models": {
+    "llm": [
+      {
+        "model": "deepseek-v4-flash",
+        "name": "DeepSeek V4 Flash",
+        "provider": "openai",
+        "baseUrl": "https://api.deepseek.com/v1",
+        "apiKey": "sk-e000475ae3c349d28f66b7f8aca2673f",
+        "chatConfig": {
+          "temperature": 0.3,
+          "topP": 0.85,
+          "maxContext": 4096
+        },
+        "config": {
+          "isChat": true
+        }
+      }
+    ],
+    "vector": [
+      {
+        "model": "deepseek-v4-flash",
+        "name": "DeepSeek V4 Flash",
+        "provider": "openai",
+        "baseUrl": "https://api.deepseek.com/v1",
+        "apiKey": "sk-e000475ae3c349d28f66b7f8aca2673f",
+        "config": {
+          "isIndex": true,
+          "isQuery": true
+        }
+      }
+    ]
+  },
+  "search": {
+    "mode": "hybrid",
+    "topK": 5,
+    "rerank": true,
+    "similarity": 0.6
+  }
+}

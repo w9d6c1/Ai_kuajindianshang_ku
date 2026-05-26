@@ -1,0 +1,11 @@
+# Temp SSH test scripts
+ssh_*.py
+ssh_*.ps1
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,101 @@
+version: '3.9'
+services:
+  fastgpt:
+    image: registry.cn-hangzhou.aliyuncs.com/fastgpt/fastgpt:v4.14
+    container_name: fastgpt
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      - DEFAULT_ROOT_PSW=${DEFAULT_ROOT_PSW:-123456}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.deepseek.com/v1}
+      - OPENAI_BASE_URL_AUTH=${OPENAI_BASE_URL_AUTH:-}
+      - DEEPSEEK_MODEL=${DEEPSEEK_MODEL:-deepseek-v4-flash}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+      - DB_MAX_LINK=${DB_MAX_LINK:-10}
+      - LOG_LEVEL=${LOG_LEVEL:-debug}
+      - MONGODB_URI=mongodb://mongo:27017/fastgpt
+      - PG_URL=postgresql://fastgpt:fastgpt@postgres:5432/fastgpt
+      - MINIO_ENABLED=true
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-fastgpt}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-fastgpt123}
+      - MINIO_BUCKET=fastgpt
+    volumes:
+      - ./config.json:/app/data/config.json
+      - ./files:/app/files
+    restart: always
+    networks:
+      - fastgpt_net
+
+  postgres:
+    image: registry.cn-hangzhou.aliyuncs.com/fastgpt/pgvector:v0.7.0
+    container_name: fastgpt-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=fastgpt
+      - POSTGRES_PASSWORD=fastgpt
+      - POSTGRES_DB=fastgpt
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fastgpt"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+    networks:
+      - fastgpt_net
+
+  mongo:
+    image: registry.cn-hangzhou.aliyuncs.com/fastgpt/mongo:7.0
+    container_name: fastgpt-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=fastgpt
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh --quiet 2>/dev/null || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+    networks:
+      - fastgpt_net
+
+  minio:
+    image: registry.cn-hangzhou.aliyuncs.com/fastgpt/minio:latest
+    container_name: fastgpt-minio
+    ports:
+      - "9000:9000"
+      - "9090:9090"
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ACCESS_KEY:-fastgpt}
+      - MINIO_ROOT_PASSWORD=${MINIO_SECRET_KEY:-fastgpt123}
+    volumes:
+      - miniodata:/data
+    command: server /data --console-address ":9090"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+    networks:
+      - fastgpt_net
+
+volumes:
+  pgdata:
+  mongodata:
+  miniodata:
+
+networks:
+  fastgpt_net:
+    driver: bridge
